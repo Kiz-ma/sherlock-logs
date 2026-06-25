@@ -1,0 +1,103 @@
+---
+- name: Install app server packages
+  ansible.builtin.apt:
+    name:
+      - netdata
+      - docker.io
+      - uuid-runtime
+      - python3-docker
+    state: present
+    update_cache: yes
+
+- name: Enable Docker
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: yes
+
+- name: Add devops to docker group
+  ansible.builtin.user:
+    name: devops
+    groups: docker
+    append: yes
+
+- name: Configure insecure registry
+  ansible.builtin.include_tasks: docker_insecure.yml
+
+- name: Wait for lb_key.pub to exist on lb01
+  ansible.builtin.wait_for:
+    path: /vagrant/keys/lb_key.pub
+    timeout: 300
+    state: present
+
+- name: Ensure devops user SSH key from lb_key.pub
+  ansible.posix.authorized_key:
+    user: devops
+    state: present
+    key: "{{ lookup('file', '/vagrant/keys/lb_key.pub') }}"
+
+- name: Allow traffic from web servers on port 8000
+  community.general.ufw:
+    rule: allow
+    port: "8000"
+    src: "{{ item }}"
+  loop:
+    - "192.168.56.11"
+    - "192.168.56.12"
+
+- name: Allow traffic from LB on port 19999
+  community.general.ufw:
+    rule: allow
+    port: "19999"
+    src: "192.168.56.10"
+
+- name: Check if Netdata API key exists
+  ansible.builtin.stat:
+    path: /vagrant/keys/netdata_api_key.txt
+  register: netdata_key
+
+- name: Generate Netdata API key if it doesn't exist
+  ansible.builtin.shell: |
+    uuidgen > /etc/netdata/netdata_api_key.txt
+    cp /etc/netdata/netdata_api_key.txt /vagrant/keys/netdata_api_key.txt
+  when: not netdata_key.stat.exists
+
+- name: Copy existing Netdata API key
+  ansible.builtin.copy:
+    src: /vagrant/keys/netdata_api_key.txt
+    dest: /etc/netdata/netdata_api_key.txt
+    mode: "0644"
+  when: netdata_key.stat.exists
+
+- name: Configure Netdata child stream
+  ansible.builtin.copy:
+    src: /vagrant/configs/netdata-stream-child.conf
+    dest: /etc/netdata/stream.conf
+    owner: netdata
+    group: netdata
+    mode: "0644"
+  notify: Restart Netdata
+
+- name: Inject Netdata API Key into stream config
+  ansible.builtin.replace:
+    path: /etc/netdata/stream.conf
+    regexp: 'API_KEY_PLACEHOLDER'
+    replace: "{{ lookup('file', '/vagrant/keys/netdata_api_key.txt') }}"
+  notify: Restart Netdata
+
+- name: Build Docker Backend Image
+  community.docker.docker_image:
+    name: infra-backend
+    build:
+      path: /vagrant/app/backend
+    source: build
+
+- name: Run Docker Backend App
+  community.docker.docker_container:
+    name: backend-app
+    image: infra-backend
+    network_mode: host
+    env:
+      SERVER_IP: "{{ ansible_eth1.ipv4.address }}"
+    state: started
+    restart_policy: always
