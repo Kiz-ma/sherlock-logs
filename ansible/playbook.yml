@@ -35,6 +35,12 @@
   roles:
     - ci
 
+- name: Configure Monitoring and Logging Server
+  hosts: mon01
+  become: yes
+  roles:
+    - monitoring_logging
+
 - name: Final System Security Patching & Cleanup
   hosts: all
   become: yes

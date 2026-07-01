@@ -77,4 +77,20 @@ Vagrant.configure("2") do |config|
             ansible.playbook = "ansible/playbook.yml"
         end
     end
+
+    # Define the Monitoring and Logging Server
+    config.vm.define "mon01" do |mon|
+        mon.vm.hostname = "mon01"
+        mon.vm.box = "bento/ubuntu-24.04"
+        mon.vm.network "private_network", ip: "192.168.56.16"
+
+        mon.vm.provider "virtualbox" do |vb|
+            vb.memory = 4096
+            vb.cpus = 2
+        end
+
+        mon.vm.provision "ansible_local" do |ansible|
+            ansible.playbook = "ansible/playbook.yml"
+        end
+    end
 end
