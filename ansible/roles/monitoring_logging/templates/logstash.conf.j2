@@ -1,0 +1,45 @@
+input {
+  beats {
+    port => 5044
+  }
+}
+
+filter {
+  if [message] =~ /ERROR/ or [message] =~ /Exception/ {
+    mutate {
+      add_tag => ["alert"]
+    }
+  }
+  
+  if [container] {
+    mutate {
+      add_field => { "log_type" => "docker" }
+    }
+  } else if [log][file][path] =~ /app/ {
+    mutate {
+      add_field => { "log_type" => "application" }
+    }
+    json {
+      source => "message"
+      target => "parsed_json"
+    }
+  } else {
+    mutate {
+      add_field => { "log_type" => "system" }
+    }
+  }
+}
+
+output {
+  elasticsearch {
+    hosts => ["http://localhost:9200"]
+    index => "%{[@metadata][beat]}-%{[@metadata][version]}-%{+YYYY.MM.dd}"
+  }
+  
+  if "alert" in [tags] {
+    # Dump alert output to a file to simulate an external notification hook
+    file {
+      path => "/var/log/logstash/alerts.log"
+    }
+  }
+}

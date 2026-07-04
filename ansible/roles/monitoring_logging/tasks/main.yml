@@ -61,3 +61,66 @@
     name: grafana-server
     state: started
     enabled: yes
+
+# ELK Stack Setup
+- name: Add Elastic APT Key
+  ansible.builtin.apt_key:
+    url: https://artifacts.elastic.co/GPG-KEY-elasticsearch
+    state: present
+
+- name: Add Elastic APT Repository
+  ansible.builtin.apt_repository:
+    repo: "deb https://artifacts.elastic.co/packages/8.x/apt stable main"
+    state: present
+    update_cache: yes
+
+- name: Install Elasticsearch
+  ansible.builtin.apt:
+    name: elasticsearch
+    state: present
+
+- name: Configure Elasticsearch
+  ansible.builtin.template:
+    src: elasticsearch.yml.j2
+    dest: /etc/elasticsearch/elasticsearch.yml
+  notify: Restart Elasticsearch
+
+- name: Start and enable Elasticsearch
+  ansible.builtin.service:
+    name: elasticsearch
+    state: started
+    enabled: yes
+
+- name: Install Kibana
+  ansible.builtin.apt:
+    name: kibana
+    state: present
+
+- name: Configure Kibana
+  ansible.builtin.template:
+    src: kibana.yml.j2
+    dest: /etc/kibana/kibana.yml
+  notify: Restart Kibana
+
+- name: Start and enable Kibana
+  ansible.builtin.service:
+    name: kibana
+    state: started
+    enabled: yes
+
+- name: Install Logstash
+  ansible.builtin.apt:
+    name: logstash
+    state: present
+
+- name: Configure Logstash Pipeline
+  ansible.builtin.template:
+    src: logstash.conf.j2
+    dest: /etc/logstash/conf.d/logstash.conf
+  notify: Restart Logstash
+
+- name: Start and enable Logstash
+  ansible.builtin.service:
+    name: logstash
+    state: started
+    enabled: yes
