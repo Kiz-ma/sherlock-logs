@@ -3,7 +3,6 @@
   ansible.builtin.apt:
     name:
       - cron
-      - netdata
     state: present
     update_cache: yes
 
@@ -72,39 +71,3 @@
     job: "/usr/local/bin/backup_script.sh > /var/log/backup.log 2>&1"
     cron_file: backup
 
-- name: Reset Netdata identity to avoid collisions
-  ansible.builtin.shell: |
-    systemctl stop netdata
-    rm -f /etc/machine-id /var/lib/dbus/machine-id
-    dbus-uuidgen --ensure=/etc/machine-id
-    find /var/lib/netdata -name "*unique.id*" -delete
-  args:
-    creates: /etc/machine-id
-
-- name: Check if Netdata API key exists
-  ansible.builtin.stat:
-    path: /vagrant/keys/netdata_api_key.txt
-  register: netdata_key
-
-- name: Copy existing Netdata API key
-  ansible.builtin.copy:
-    src: /vagrant/keys/netdata_api_key.txt
-    dest: /etc/netdata/netdata_api_key.txt
-    mode: "0644"
-  when: netdata_key.stat.exists
-
-- name: Configure Netdata child stream config
-  ansible.builtin.copy:
-    src: /vagrant/configs/netdata-stream-child.conf
-    dest: /etc/netdata/stream.conf
-    owner: netdata
-    group: netdata
-    mode: '0644'
-  notify: Restart Netdata
-
-- name: Inject Netdata API Key into stream config
-  ansible.builtin.replace:
-    path: /etc/netdata/stream.conf
-    regexp: 'API_KEY_PLACEHOLDER'
-    replace: "{{ lookup('file', '/vagrant/keys/netdata_api_key.txt') }}"
-  notify: Restart Netdata

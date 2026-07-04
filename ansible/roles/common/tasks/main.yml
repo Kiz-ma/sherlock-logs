@@ -27,6 +27,7 @@
       192.168.56.13 app01
       192.168.56.14 backup01
       192.168.56.15 ci01
+      192.168.56.16 mon01
     marker: "# {mark} ANSIBLE MANAGED HOSTS"
 
 - name: Force initial time sync
@@ -125,3 +126,42 @@
 #     name: vagrant
 #     state: absent
 #     remove: yes
+
+- name: Install Prometheus Node Exporter
+  ansible.builtin.apt:
+    name: prometheus-node-exporter
+    state: present
+
+- name: Start and enable Prometheus Node Exporter
+  ansible.builtin.service:
+    name: prometheus-node-exporter
+    state: started
+    enabled: yes
+
+- name: Add Elastic APT Key
+  ansible.builtin.apt_key:
+    url: https://artifacts.elastic.co/GPG-KEY-elasticsearch
+    state: present
+
+- name: Add Elastic APT Repository
+  ansible.builtin.apt_repository:
+    repo: "deb https://artifacts.elastic.co/packages/8.x/apt stable main"
+    state: present
+    update_cache: yes
+
+- name: Install Filebeat
+  ansible.builtin.apt:
+    name: filebeat
+    state: present
+
+- name: Configure Filebeat
+  ansible.builtin.template:
+    src: filebeat.yml.j2
+    dest: /etc/filebeat/filebeat.yml
+  notify: Restart Filebeat
+
+- name: Start and enable Filebeat
+  ansible.builtin.service:
+    name: filebeat
+    state: started
+    enabled: yes

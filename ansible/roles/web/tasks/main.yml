@@ -2,7 +2,6 @@
 - name: Install web server packages
   ansible.builtin.apt:
     name:
-      - netdata
       - docker.io
       - ufw
       - python3-docker
@@ -42,49 +41,3 @@
     port: '80'
     src: '192.168.56.10'
 
-- name: Check if Netdata API key exists
-  ansible.builtin.stat:
-    path: /vagrant/keys/netdata_api_key.txt
-  register: netdata_key
-
-- name: Copy existing Netdata API key
-  ansible.builtin.copy:
-    src: /vagrant/keys/netdata_api_key.txt
-    dest: /etc/netdata/netdata_api_key.txt
-    mode: "0644"
-  when: netdata_key.stat.exists
-
-- name: Configure Netdata child stream config
-  ansible.builtin.copy:
-    src: /vagrant/configs/netdata-stream-child.conf
-    dest: /etc/netdata/stream.conf
-    owner: netdata
-    group: netdata
-    mode: '0644'
-  notify: Restart Netdata
-
-- name: Inject Netdata API Key into stream config
-  ansible.builtin.replace:
-    path: /etc/netdata/stream.conf
-    regexp: 'API_KEY_PLACEHOLDER'
-    replace: "{{ lookup('file', '/vagrant/keys/netdata_api_key.txt') }}"
-  notify: Restart Netdata
-
-- name: Build Docker Frontend Image
-  community.docker.docker_image:
-    name: infra-frontend
-    build:
-      path: /vagrant/app/frontend
-    source: build
-
-- name: Run Docker Frontend App
-  community.docker.docker_container:
-    name: frontend-app
-    image: infra-frontend
-    hostname: "{{ inventory_hostname }}"
-    env:
-      SERVER_NAME: "{{ inventory_hostname }}"
-    ports:
-      - "80:80"
-    state: started
-    restart_policy: always

@@ -3,7 +3,6 @@
   ansible.builtin.apt:
     name:
       - haproxy
-      - netdata
       - uuid-runtime
     state: present
     update_cache: yes
@@ -64,62 +63,3 @@
           StrictHostKeyChecking no
           UserKnownHostsFile /dev/null
 
-- name: Check if Netdata API key exists
-  ansible.builtin.stat:
-    path: /vagrant/keys/netdata_api_key.txt
-  register: netdata_key
-
-- name: Generate Netdata API key
-  ansible.builtin.shell: |
-    uuidgen > /vagrant/keys/netdata_api_key.txt
-    chmod 600 /vagrant/keys/netdata_api_key.txt
-  when: not netdata_key.stat.exists
-
-- name: Ensure Netdata configs
-  ansible.builtin.copy:
-    src: /vagrant/configs/netdata.conf
-    dest: /etc/netdata/netdata.conf
-    owner: netdata
-    group: netdata
-    mode: '0644'
-  notify: Restart Netdata
-
-- name: Configure Netdata stream config
-  ansible.builtin.copy:
-    src: /vagrant/configs/netdata-stream-parent.conf
-    dest: /etc/netdata/stream.conf
-    owner: netdata
-    group: netdata
-    mode: '0640'
-  notify: Restart Netdata
-
-- name: Inject Netdata API Key into stream config
-  ansible.builtin.replace:
-    path: /etc/netdata/stream.conf
-    regexp: 'API_KEY_PLACEHOLDER'
-    replace: "{{ lookup('file', '/vagrant/keys/netdata_api_key.txt') }}"
-  notify: Restart Netdata
-
-- name: UFW allow HTTP
-  community.general.ufw:
-    rule: allow
-    port: '80'
-
-- name: UFW allow Jenkins Proxy
-  community.general.ufw:
-    rule: allow
-    port: '8081'
-
-- name: UFW allow Netdata from internal network
-  community.general.ufw:
-    rule: allow
-    port: '19999'
-    src: "{{ item }}"
-  loop:
-    - "192.168.56.11"
-    - "192.168.56.12"
-    - "192.168.56.13"
-    - "192.168.56.10"
-    - "192.168.56.14"
-    - "192.168.56.15"
-    - "192.168.56.1"
