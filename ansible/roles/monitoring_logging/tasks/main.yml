@@ -1,2 +1,63 @@
 ---
-#TODO: tasks file for monitoring_logging
+# Prometheus & Grafana Setup
+- name: Install Prometheus
+  ansible.builtin.apt:
+    name: prometheus
+    state: present
+
+- name: Copy Prometheus configuration
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: /etc/prometheus/prometheus.yml
+  notify: Restart Prometheus
+
+- name: Copy Prometheus Alert Rules
+  ansible.builtin.copy:
+    src: alert_rules.yml
+    dest: /etc/prometheus/alert_rules.yml
+  notify: Restart Prometheus
+
+- name: Start and enable Prometheus
+  ansible.builtin.service:
+    name: prometheus
+    state: started
+    enabled: yes
+
+- name: Add Grafana APT key
+  ansible.builtin.apt_key:
+    url: https://apt.grafana.com/gpg.key
+    state: present
+
+- name: Add Grafana APT repository
+  ansible.builtin.apt_repository:
+    repo: "deb https://apt.grafana.com stable main"
+    state: present
+    update_cache: yes
+
+- name: Install Grafana
+  ansible.builtin.apt:
+    name: grafana
+    state: present
+
+- name: Configure Grafana Provisioning (Datasources and Dashboards)
+  ansible.builtin.copy:
+    src: grafana_provisioning/
+    dest: /etc/grafana/provisioning/
+  notify: Restart Grafana
+
+- name: Create Grafana dashboards directory
+  ansible.builtin.file:
+    path: /var/lib/grafana/dashboards
+    state: directory
+
+- name: Copy Grafana Dashboards
+  ansible.builtin.copy:
+    src: grafana_dashboards/
+    dest: /var/lib/grafana/dashboards/
+  notify: Restart Grafana
+
+- name: Start and enable Grafana
+  ansible.builtin.service:
+    name: grafana-server
+    state: started
+    enabled: yes

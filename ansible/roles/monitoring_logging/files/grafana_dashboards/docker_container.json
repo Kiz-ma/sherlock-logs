@@ -1,0 +1,20 @@
+{
+  "title": "Docker Container Dashboard",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Container CPU Usage",
+      "targets": [{"expr": "rate(container_cpu_usage_seconds_total[5m])", "refId": "A"}]
+    },
+    {
+      "type": "timeseries",
+      "title": "Container Memory Usage",
+      "targets": [{"expr": "container_memory_usage_bytes", "refId": "A"}]
+    },
+    {
+      "type": "timeseries",
+      "title": "Container Restarts",
+      "targets": [{"expr": "increase(container_start_time_seconds[5m])", "refId": "A"}]
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+groups:
+- name: InfrastructureAlerts
+  rules:
+  - alert: HighCPUUsage
+    expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High CPU Usage on {{ $labels.instance }}"
+      description: "CPU usage is above 80% (current value is: {{ $value }})"
+
+  - alert: LowDiskSpace
+    expr: (node_filesystem_avail_bytes{fstype!~"tmpfs|fuse.lxcfs|squashfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|fuse.lxcfs|squashfs"}) * 100 < 20
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Low Disk Space on {{ $labels.instance }}"
+      description: "Available disk space is below 20% (current value is: {{ $value }}%)"
+
+  - alert: HighMemoryUsage
+    expr: (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes * 100 > 90
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High Memory Usage on {{ $labels.instance }}"
+      description: "Memory usage is above 90% (current value is: {{ $value }}%)"
+
+  - alert: ContainerHighRestarts
+    expr: increase(container_start_time_seconds[15m]) > 3
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Container restarting frequently"
+      description: "Container {{ $labels.name }} restarted more than 3 times in 15 minutes."
+
+  - alert: ContainerHighMemory
+    expr: container_memory_usage_bytes / container_spec_memory_limit_bytes * 100 > 80
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Container High Memory Usage"
+      description: "Container {{ $labels.name }} memory usage is above 80%."
+
+  - alert: InstanceDown
+    expr: up == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Instance {{ $labels.instance }} down"
+      description: "{{ $labels.instance }} has been unreachable for more than 1 minute."

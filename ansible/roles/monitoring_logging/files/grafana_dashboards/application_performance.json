@@ -1,0 +1,20 @@
+{
+  "title": "Application Performance Dashboard",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Application Metrics Requests Total",
+      "targets": [{"expr": "app_metrics_requests_total", "refId": "A"}]
+    },
+    {
+      "type": "timeseries",
+      "title": "Application VM Status",
+      "targets": [{"expr": "app_vm_status", "refId": "A"}]
+    },
+    {
+      "type": "timeseries",
+      "title": "Application VM CPU Usage",
+      "targets": [{"expr": "app_vm_cpu_usage_percent", "refId": "A"}]
+    }
+  ]
+}
