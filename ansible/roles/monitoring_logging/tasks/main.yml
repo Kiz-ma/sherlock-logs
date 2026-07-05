@@ -5,6 +5,21 @@
     name: prometheus
     state: present
 
+- name: Allow Logstash (5044) from internal network
+  community.general.ufw:
+    rule: allow
+    port: '5044'
+    src: '192.168.56.0/24'
+
+- name: Allow Monitoring Web UIs
+  community.general.ufw:
+    rule: allow
+    port: '{{ item }}'
+  loop:
+    - '9090' # Prometheus
+    - '3000' # Grafana
+    - '5601' # Kibana
+
 - name: Copy Prometheus configuration
   ansible.builtin.template:
     src: prometheus.yml.j2

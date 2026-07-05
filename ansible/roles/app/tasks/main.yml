@@ -43,6 +43,7 @@
   loop:
     - "192.168.56.11"
     - "192.168.56.12"
+    - "192.168.56.16"
 
 - name: Allow traffic from LB on port 19999
   community.general.ufw:

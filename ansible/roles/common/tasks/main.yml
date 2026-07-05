@@ -103,6 +103,12 @@
   community.general.ufw:
     state: enabled
 
+- name: Allow Prometheus (9100) from Monitoring server
+  community.general.ufw:
+    rule: allow
+    port: '9100'
+    src: '192.168.56.16'
+
 - name: Apply SSH Hardening
   ansible.builtin.copy:
     src: /vagrant/configs/sshd_config
