@@ -85,6 +85,11 @@
     dest: /etc/elasticsearch/elasticsearch.yml
   notify: Restart Elasticsearch
 
+- name: Remove auto-generated keystore to allow insecure startup
+  ansible.builtin.file:
+    path: /etc/elasticsearch/elasticsearch.keystore
+    state: absent
+
 - name: Start and enable Elasticsearch
   ansible.builtin.service:
     name: elasticsearch
