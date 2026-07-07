@@ -7,7 +7,7 @@ function App() {
   const [errorCount, setErrorCount] = useState(0);
 
   const fetchMetrics = () => {
-    fetch("/api/metrics")
+    fetch("/api/status")
       .then((res) => {
         const serverHeader = res.headers.get("X-Responding-Web-Server");
         if (serverHeader) setRespondingServer(serverHeader);

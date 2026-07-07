@@ -29,6 +29,37 @@
     timeout: 300
     state: present
 
+---
+- name: Install web server packages
+  ansible.builtin.apt:
+    name:
+      - docker.io
+      - ufw
+      - python3-docker
+    state: present
+    update_cache: yes
+
+- name: Enable Docker
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: yes
+
+- name: Add devops to docker group
+  ansible.builtin.user:
+    name: devops
+    groups: docker
+    append: yes
+
+- name: Configure insecure registry
+  ansible.builtin.include_tasks: docker_insecure.yml
+
+- name: Wait for lb_key.pub to exist on lb01
+  ansible.builtin.wait_for:
+    path: /vagrant/keys/lb_key.pub
+    timeout: 300
+    state: present
+
 - name: Ensure devops user SSH key from lb_key.pub
   ansible.posix.authorized_key:
     user: devops
@@ -41,3 +72,20 @@
     port: '80'
     src: '192.168.56.10'
 
+- name: Build frontend Docker image
+  community.docker.docker_image:
+    build:
+      path: /vagrant/app/frontend
+      nocache: yes
+    name: frontend
+    tag: latest
+    source: build
+
+- name: Run frontend Docker container
+  community.docker.docker_container:
+    name: frontend
+    image: frontend:latest
+    state: started
+    restart_policy: unless-stopped
+    ports:
+      - "80:80"

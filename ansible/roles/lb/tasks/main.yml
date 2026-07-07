@@ -24,6 +24,15 @@
     mode: '0644'
   notify: Restart HAProxy
 
+- name: Allow HTTP traffic from anywhere
+  community.general.ufw:
+    rule: allow
+    port: '{{ item }}'
+  loop:
+    - '80'
+    - '8080'
+    - '8081'
+
 - name: Ensure devops user SSH key exists
   community.crypto.openssh_keypair:
     path: /home/devops/.ssh/id_ed25519
