@@ -37,9 +37,11 @@ output {
   }
   
   if "alert" in [tags] {
-    # Dump alert output to a file to simulate an external notification hook
-    file {
-      path => "/var/log/logstash/alerts.log"
+    # Send alert notification to external platform (webhook)
+    http {
+      url => "http://127.0.0.1:5001/logstash-alert"
+      http_method => "post"
+      format => "json"
     }
   }
 }

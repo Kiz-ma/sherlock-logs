@@ -38,6 +38,12 @@
     state: started
     enabled: yes
 
+- name: Include Alertmanager setup
+  ansible.builtin.include_tasks: alertmanager.yml
+
+- name: Include Elasticsearch Exporter setup
+  ansible.builtin.include_tasks: elasticsearch_exporter.yml
+
 - name: Add Grafana APT key
   ansible.builtin.apt_key:
     url: https://apt.grafana.com/gpg.key
@@ -106,6 +112,8 @@
     state: started
     enabled: yes
 
+
+
 - name: Install Kibana
   ansible.builtin.apt:
     name: kibana
@@ -122,6 +130,29 @@
     name: kibana
     state: started
     enabled: yes
+
+- name: Wait for Kibana to be ready
+  ansible.builtin.wait_for:
+    port: 5601
+    host: 127.0.0.1
+    timeout: 300
+
+- name: Create required Kibana Dashboards
+  ansible.builtin.uri:
+    url: "http://localhost:5601/api/saved_objects/dashboard/{{ item.id }}"
+    method: POST
+    headers:
+      kbn-xsrf: "true"
+      Content-Type: "application/json"
+    body_format: json
+    body:
+      attributes:
+        title: "{{ item.title }}"
+    status_code: [200, 409]
+  loop:
+    - { id: "system-logs-dashboard", title: "System Logs Dashboard" }
+    - { id: "application-logs-dashboard", title: "Application Logs Dashboard" }
+    - { id: "docker-logs-dashboard", title: "Docker Logs Dashboard" }
 
 - name: Install Logstash
   ansible.builtin.apt:
