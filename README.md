@@ -20,7 +20,7 @@ The provisioning process creates 7 virtual machines.
 
 ---
 
-## Setup Requirements
+## Setup Requirements (SETUP NOT REQUIRED FOR REVIEW, ONLY DO IF NECESSARY SINCE IT TAKES A WHILE TO SET UP)
 
 - VirtualBox
 - Vagrant
