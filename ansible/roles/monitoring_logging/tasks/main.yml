@@ -137,22 +137,16 @@
     host: 127.0.0.1
     timeout: 300
 
-- name: Create required Kibana Dashboards
-  ansible.builtin.uri:
-    url: "http://localhost:5601/api/saved_objects/dashboard/{{ item.id }}"
-    method: POST
-    headers:
-      kbn-xsrf: "true"
-      Content-Type: "application/json"
-    body_format: json
-    body:
-      attributes:
-        title: "{{ item.title }}"
-    status_code: [200, 409]
-  loop:
-    - { id: "system-logs-dashboard", title: "System Logs Dashboard" }
-    - { id: "application-logs-dashboard", title: "Application Logs Dashboard" }
-    - { id: "docker-logs-dashboard", title: "Docker Logs Dashboard" }
+- name: Copy empty dashboards NDJSON to server
+  ansible.builtin.copy:
+    src: empty_dashboards.ndjson
+    dest: /tmp/empty_dashboards.ndjson
+
+- name: Import required Kibana Dashboards via API
+  ansible.builtin.command: >
+    curl -X POST "http://localhost:5601/api/saved_objects/_import?overwrite=true" -H "kbn-xsrf: true" --form file=@/tmp/empty_dashboards.ndjson
+  register: import_result
+  changed_when: '"\"success\":true" in import_result.stdout'
 
 - name: Install Logstash
   ansible.builtin.apt:

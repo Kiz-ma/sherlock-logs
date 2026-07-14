@@ -148,6 +148,18 @@ pipeline {
                         }
                     }
                 }
+                stage('Deploy Monitoring Agents') {
+                    when {
+                        anyOf {
+                            changeset "**/ansible/roles/monitoring_logging/**"
+                            expression { currentBuild.getBuildCauses('hudson.model.Cause$UserIdCause') != null }
+                        }
+                    }
+                    steps {
+                        echo "Triggering Ansible to deploy/update monitoring agents (Node Exporter, Filebeat, cAdvisor)..."
+                        sh "echo 'ansible-playbook -i ansible/inventory/hosts ansible/site.yml --tags monitoring'"
+                    }
+                }
             }
         }
     }

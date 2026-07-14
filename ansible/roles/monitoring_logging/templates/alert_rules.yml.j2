@@ -40,7 +40,7 @@ groups:
   - name: ContainerAlerts
     rules:
       - alert: HighContainerMemory
-        expr: (container_memory_usage_bytes{name!=""} / container_spec_memory_limit_bytes{name!="", container_spec_memory_limit_bytes>0}) * 100 > 80
+        expr: (container_memory_usage_bytes{name!=""} / (container_spec_memory_limit_bytes{name!=""} > 0)) * 100 > 80
         for: 1m
         labels:
           severity: warning

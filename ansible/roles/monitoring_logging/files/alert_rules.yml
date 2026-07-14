@@ -38,7 +38,7 @@ groups:
       description: "Container {{ $labels.name }} restarted more than 3 times in 15 minutes."
 
   - alert: ContainerHighMemory
-    expr: container_memory_usage_bytes / container_spec_memory_limit_bytes * 100 > 80 # If the container memory usage is above 80% for 1 minute, alert.
+    expr: (container_memory_usage_bytes{id=~"/docker/.*|/system.slice/docker-.*"} / (container_spec_memory_limit_bytes{id=~"/docker/.*|/system.slice/docker-.*"} > 0)) * 100 > 80 # If the container memory usage is above 80% for 1 minute, alert.
     for: 1m
     labels:
       severity: warning

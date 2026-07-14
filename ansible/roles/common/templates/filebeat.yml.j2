@@ -19,7 +19,7 @@ filebeat.inputs:
     - '/var/lib/docker/containers/*/*.log'
 
 output.logstash:
-  hosts: ["192.168.56.16:5044"]
+  hosts: ["{{ logstash_host }}:5044"]
 
 setup.kibana:
-  host: "192.168.56.16:5601"
+  host: "{{ kibana_host }}:5601"
