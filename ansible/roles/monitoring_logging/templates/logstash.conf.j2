@@ -11,7 +11,7 @@ filter {
     }
   }
   
-  if [log][file][path] =~ /docker/ {
+  if [log][file][path] =~ /docker/ or [container][id] {
     mutate {
       add_field => { "log_type" => "docker" }
     }
@@ -34,14 +34,5 @@ output {
   elasticsearch {
     hosts => ["http://localhost:9200"]
     index => "%{[@metadata][beat]}-%{[@metadata][version]}-%{+YYYY.MM.dd}"
-  }
-  
-  if "alert" in [tags] {
-    # Send alert notification to external platform (webhook)
-    http {
-      url => "http://127.0.0.1:5001/logstash-alert"
-      http_method => "post"
-      format => "json"
-    }
   }
 }

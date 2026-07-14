@@ -137,14 +137,26 @@
     host: 127.0.0.1
     timeout: 300
 
-- name: Copy empty dashboards NDJSON to server
+- name: Create Kibana dashboards staging directory
+  ansible.builtin.file:
+    path: /tmp/kibana_dashboards
+    state: directory
+
+- name: Copy Kibana Dashboards NDJSONs to server
   ansible.builtin.copy:
-    src: empty_dashboards.ndjson
-    dest: /tmp/empty_dashboards.ndjson
+    src: kibana_dashboards/
+    dest: /tmp/kibana_dashboards/
+
+- name: Find all Kibana Dashboard NDJSON files
+  ansible.builtin.find:
+    paths: /tmp/kibana_dashboards
+    patterns: "*.ndjson"
+  register: kibana_ndjson_files
 
 - name: Import required Kibana Dashboards via API
   ansible.builtin.command: >
-    curl -X POST "http://localhost:5601/api/saved_objects/_import?overwrite=true" -H "kbn-xsrf: true" --form file=@/tmp/empty_dashboards.ndjson
+    curl -X POST "http://localhost:5601/api/saved_objects/_import?overwrite=true" -H "kbn-xsrf: true" --form "file=@{{ item.path }}"
+  loop: "{{ kibana_ndjson_files.files }}"
   register: import_result
   changed_when: '"\"success\":true" in import_result.stdout'
 

@@ -29,7 +29,7 @@ groups:
       description: "Memory usage is above 90% (current value is: {{ $value }}%)"
 
   - alert: ContainerHighRestarts
-    expr: increase(container_start_time_seconds[15m]) > 3 # If the container restarts more than 3 times in 15 minutes, alert.
+    expr: increase(container_start_time_seconds{id=~"/docker/.*|/system.slice/docker-.*"}[15m]) > 3 # If the container restarts more than 3 times in 15 minutes, alert.
     for: 1m
     labels:
       severity: warning
@@ -54,3 +54,21 @@ groups:
     annotations:
       summary: "Instance {{ $labels.instance }} down"
       description: "{{ $labels.instance }} has been unreachable for more than 1 minute."
+
+  - alert: ElasticsearchClusterYellow
+    expr: elasticsearch_cluster_health_status{color="yellow"} == 1
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Elasticsearch Cluster is Yellow"
+      description: "The Elasticsearch cluster status is YELLOW. Some replica shards are unassigned."
+
+  - alert: ElasticsearchClusterRed
+    expr: elasticsearch_cluster_health_status{color="red"} == 1
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Elasticsearch Cluster is Red"
+      description: "The Elasticsearch cluster status is RED. Primary shards are missing and data may be unavailable."
